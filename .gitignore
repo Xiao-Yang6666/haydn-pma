@@ -1,0 +1,48 @@
+# Personal / private pictures (webcam shots, phone camera frames, screenshots)
+/*.jpg
+/*.jpeg
+/*.png
+/*.webp
+/*.bmp
+/*.gif
+
+# Large build products, firmware, dumps and images
+/build/
+/images/
+/firmware/
+/initramfs/
+/tools/
+/logs/
+/dts/
+/display/
+/serial-cmds/
+/pcb/
+/gh-mrdocs/
+/gh-repo.git/
+*.bundle
+*.img
+*.dtb
+*.dtbo
+*.raw
+*.bin
+*.zst
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.apk
+*.iso
+*.elf
+*.ko
+
+# Logs and temporary files
+*.log
+cam-netconsole.txt
+*.tmp
+*.swp
+/tmp/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
