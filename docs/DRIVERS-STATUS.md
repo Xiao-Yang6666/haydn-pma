@@ -187,6 +187,106 @@ this silicon):
 /lib/firmware/ath11k/WCN6855/hw2.0/regdb.bin      24278  (regdb_xiaomi.bin)
 ```
 
+### Speed work (2026-12-11/12)
+
+* **5 GHz DFS channels unlocked (r10).** The firmware default country is CN, so
+  ch 100-144 were missing and the router (ch 112) was only reachable on 2.4 GHz.
+  Config: `EXPERT` + `CFG80211_CERTIFICATION_ONUS` + `ATH_REG_DYNAMIC_USER_REG_HINTS`;
+  patch `0028` stops ath11k intersecting a user-set country with the board default.
+  `wifi-regdom.service` runs `iw reg set FR` at boot; NM `wifi.powersave = 2`
+  (power save added 50-300 ms of latency). Now 80 MHz VHT, TX 780-867 Mbit/s PHY,
+  TX throughput ~100-136 Mbit/s.
+* **RX is still slow: 30-44 Mbit/s.** Not CPU (CPU0 ~25 % busy; the MSI is chained
+  to CPU0 but has headroom). r11 enables mac80211/ath11k debugfs; with
+  `ext_rx_stats` the per-station `rx_stats` shows the router sending at
+  **VHT MCS 1-2, NSS 1, with 11-16 % FCS errors at -37..-44 dBm** while the
+  phone advertises 2x2 MCS 0-9. RX block-ack is up on TID 0. So the RX radio path
+  is degraded, not the driver data path.
+* **Antenna switch rail** (`pmr735a_l7`, stock `wlan-ant-switch-supply`, fixed
+  2.8 V) had no users under mainline; the r12 DTB (and r19b, built from it) keeps
+  it on. No change in RX, so it is not in the pmaports DTS.
+* **RF rail test (r13, 2026-12-12).** A `regulator-virtual-consumer` test knob
+  on `pm8350_s12` (WCN rfa 1.3 V input) raised it at runtime, with Wi-Fi up,
+  one step at a time. The phone stayed stable at every step; there was no
+  RX improvement:
+
+  | s12 | RX TCP | FCS err | MCS mostly | NSS |
+  |---|---|---|---|---|
+  | 1224 mV | 32 Mbit/s | 19.0 % | 1-2 | 1 |
+  | 1256 mV | 40 Mbit/s | 13.7 % | 2 | 1 |
+  | 1304 mV | 43 Mbit/s | 20.6 % | 2 | 1 |
+  | 1352 mV | 47 Mbit/s | 19.3 % | 2 | 1 |
+
+  So `s12` is not the cause. The knob was removed again: the phone runs r12, and
+  the test node and config are reverted in pmaports.
+  `pm8350c_s1` (1.9 V, 10 users) and `pm8350_s11` (dig) were not touched.
+* **Cold boot calibration (r14, patch `0029`).** Stock cnss always calibrates
+  (`COLD_BOOT_CAL_DONE`, chip power cycle, then host cap `cal_done=1`);
+  ath11k had it off for WCN6855. With `coldboot_cal_mm`/`cbcal_restart_fw`
+  on, the firmware boots twice (~9 s extra) and RX improved slightly:
+  50-53 Mbit/s, FCS errors ~11 %, still MCS 2 / NSS 1. Kept. To roll back
+  without reflashing: `options ath11k cold_boot_cal=0`.
+* **Not the router:** the PC on the same AP and channel receives at VHT MCS 9
+  2x2 (866.7 Mbit/s).
+* **Not 5 GHz specific:** on 2.4 GHz (ch 1) phone RX is also ~29 Mbit/s
+  (`rx_stats` is not filled for HT frames, so there is no histogram there).
+* Stock `WCNSS_qcom_cfg.ini` has nothing unusual (2x2, VHT MCS 0-9, beamformee
+  on; RX RPS to CPUs `f3`).
+
+* `SFR_4428_5GHZ` connects fine (same radio/channel as `SFR_4428`); the earlier
+  failure was a stale `interface-name=wlan0` in the profile plus one dropped
+  association.
+
+#### More RX tests and the crystal lead (2026-12-13)
+
+* **Also ruled out:** pm8350_s11 752→952 mV (no change; stock runs the same
+  rail values as mainline), `ath11k.no_bfee=1`, Bluetooth blocked, vendor
+  regdb, `ath11k.hw_mode_single=1` (breaks 2.4 GHz vdev start), PCIe ASPM
+  off. The `no_bfee` / `hw_mode_single` / `rx_ampdu_max` knobs were local
+  debug patches (0030–0032) and were dropped before commit.
+* **Short A-MPDUs** (`ath11k.rx_ampdu_max=8` on the vendor_boot cmdline,
+  kernel r18): host FCS errors drop from 8–19 % to 2–3 %, but the AP
+  still picks VHT MCS2 NSS1 and throughput stays ~48 Mbit/s.
+* **SoC crystal is 68 ppm fast** (CLOCK_MONOTONIC_RAW vs NTP over 20 min,
+  ±10 ppm, `scripts/phone/xo-ntp.py`). Cross-check: phone vs PC +37 ppm, PC vs
+  NTP +28 ppm. 802.11 allows ±20 ppm; errors growing with A-MPDU length fit a
+  clock offset. Not yet proven that the WCN uses this crystal.
+* On stock the modem normally owns XO correction. On mainline the modem does
+  not boot: `qcom_q6v5_pas 4080000.remoteproc: authentication failed`, with
+  firmware identical to `modem_a` and the reserved region matching stock
+  (0x8f000000, 256 MiB). Tested with `rmtfs -o /var/lib/rmtfs-copy` (file
+  copies; real partitions verified untouched). The package's own
+  partition-backed `rmtfs.service` is disabled. EFS backup in
+  `images/efs-backup/`.
+* PMK8350 clock peripherals (type 0x06): XO core 0x5000, RF_CLK1–5
+  0x5400–0x5800, LN_BB 0x5900–0x5b00. Trim register not identified; nothing
+  written.
+
+#### FIX: boot the modem (2026-12-13)
+
+* **Root cause of the auth failure:** the haydn modem region is
+  0x8f000000 + 256 MiB (ends 0x9f000000), but `sm8350.dtsi` keeps `rmtfs_mem`
+  at 0x9b800000, i.e. *inside* the modem region; `qcom_rmtfs_mem` assigns it
+  to VMID MSS_MSA and TZ then refuses the modem image. Also the modem asks
+  for a 3 MiB buffer (stock reserves 0x300000; mainline gives 0x280000:
+  "rmtfs shared memory not large enough for allocation request 0x300000").
+* **Fix:** `rmtfs_mem` at 0x9f000000, size 0x300000 (pmaports
+  `sm8350-xiaomi-haydn.dts`; test image `vendor_boot-r19b-rmtfs.img`, built
+  by `scripts/wsl/vb-r19-rmtfs.sh`).
+* **Effect on Wi-Fi RX** (SFR_4428, ch112, same setup as every test above):
+  raw TCP PC→phone **190–193 Mbit/s** (was 46–58), AP rate VHT **MCS6–9
+  NSS2** (was MCS1–2 NSS1), FCS errors 0.3–1.2 % (was 8–19 %). 193 Mbit/s is
+  roughly the ceiling of this test (PC also on Wi-Fi, every byte crosses the
+  air twice).
+* **Userspace:** `rmtfs` serves *file copies* of modemst1/modemst2/fsg/fsc
+  from `/var/lib/rmtfs-copy` via `rmtfs-efs-copy.service`
+  (`scripts/phone/rmtfs-efs-copy.service` + `scripts/phone/modem-start.sh`,
+  `rmtfs -r` alone does not start the modem in `-o` mode). The packaged
+  `rmtfs.service` (`rmtfs -r -P -s`, real partitions) is **masked**: its udev
+  rule starts it whenever the rmtfs_mem device appears, so `disable` is not
+  enough. Real partitions verified byte-identical to the backup after the
+  tests.
+
 ### History: the rail-voltage dead end (kept for the record)
 
 The first hypothesis was that the WCN rails were too low, because the board DT
