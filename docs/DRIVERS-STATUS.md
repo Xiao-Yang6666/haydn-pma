@@ -564,9 +564,17 @@ b true
 See `docs/SENSORS.md` for the layout, permissions, the required
 `socinfo` values and the remaining limitations (`sns_reg_version`/registry
 writes unsupported by hexagonrpcd 0.4.0; gyro not exposed by
-iio-sensor-proxy; mount matrix not tuned).  The new
+iio-sensor-proxy).  The new
 `hexagonrpcd-conf-xiaomi-haydn` package carries the non-proprietary part;
 the vendor `sensors/` files stay on the device and are not published.
+
+**2026-12-13:** the sensors had been dead since the 2026-12-05 upgrade to
+hexagonrpcd 0.4.0, whose `-udev` package ships no rule (`/dev/fastrpc-sdsp`
+stayed root-only).  `hexagonrpcd-conf-xiaomi-haydn` r2 adds the udev rule
+and makes the unit wait for the device node; auto-rotation works again
+(`right-up` checked in landscape).  Gyro axes checked against the
+convention; it has an uncalibrated bias of up to ~1.5 deg/s.  Details in
+`docs/SENSORS.md`.
 
 Noise: `qcom_q6v5_pas 5c00000.remoteproc: Handover signaled, but it already
 happened` once a second — the PDC handover IRQ keeps firing after handover.
@@ -695,8 +703,12 @@ backported (patches 0016–0027: camcc-sm8350, CCI, the SM8350 CSIPHY 1.2.3
 sequence, the VFE 580/CSID 580 platform data and the SM8350 SMMU grouping),
 the PM8008i camera PMIC is described, and the IMX355 streams RAW10 through
 csiphy1 -> csid0 -> vfe0 RDI0 to `/dev/video0`.  A 3280x2464 frame is
-captured with `v4l2-ctl`; see `docs/CAMERA.md` for the recipe.  There is no
-ISP/3A yet (raw only) and the wide S5KHM2 / macro S5K5E9 / front S5K3T2
+captured with `v4l2-ctl`; see `docs/CAMERA.md` for the recipe.
+**2026-12-13:** it also works through libcamera's software ISP (auto
+exposure and white balance, RGB) and shows up in PipeWire/Snapshot as
+"Built-in Back Camera".  The DT `rotation` was wrong (90 -> 270), and the
+raw CAMSS nodes are now hidden from PipeWire.  There is no hardware ISP
+path, and the wide S5KHM2 / macro S5K5E9 / front S5K3T2
 still need mainline drivers.
 
 **IR and FM** remain out of scope per the plan.

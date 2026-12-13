@@ -117,6 +117,42 @@ in both files, then restart `hexagonrpcd-sdsp` (or reboot).  The helper
 orientation follows the screen; landscape left/right can be checked by
 holding the phone with the right edge down (expect `left-up`).
 
+## Boot: fastrpc permissions and start order (2026-12-13)
+
+The sensors had been dead since the 2026-12-05 `apk upgrade`
+(hexagonrpcd 0.3.2 -> 0.4.0): `hexagonrpcd-udev` 0.4.0 ships **no udev
+rule**, so `/dev/fastrpc-*` stayed `root:root 0600` and the service looped
+on `Could not open FastRPC node (/dev/fastrpc-sdsp): Permission denied`.
+`iio-sensor-proxy` then reported `HasAccelerometer false` and the screen
+never rotated.
+
+`hexagonrpcd-conf-xiaomi-haydn` r2 now installs:
+
+* `/usr/lib/udev/rules.d/70-fastrpc-xiaomi-haydn.rules`:
+  `SUBSYSTEM=="misc", KERNEL=="fastrpc-*", GROUP="fastrpc", MODE="0660"`;
+* a drop-in `20-wait-device.conf` with
+  `Requires=`/`After=dev-fastrpc\x2dsdsp.device`.  The SLPI creates the
+  node ~8 s into boot; without the dependency the unit's
+  `ConditionPathExists=/dev/fastrpc-sdsp` fails once and is never retried.
+
+Verified after a reboot, phone standing on its long edge, USB-C on the
+right: `X=-9.54 Y=-0.04 Z=-1.10 m/s^2`, `monitor-sensor` -> `right-up`,
+which is correct.
+
+### Gyroscope axes and offset
+
+libssc applies the firmware mount matrix (the `-identity` above) to the
+**accelerometer only**; gyro readings are passed through as the DSP sends
+them.  The DSP output is the Android frame (`lsm6dso_0_platform.orient` is
+`+x +y +z`, and the accelerometer's pre-matrix values follow the Android
+convention), so the gyro axes are right-handed device axes and must **not**
+be negated.  At rest on a warm radiator the gyro reads about
+`(0.004, 0.026, 0.012) rad/s` (s.d. ~0.015): an uncalibrated bias of up to
+1.5 deg/s on Y.  libssc does not use the DSP's `gyro_cal` stream, so
+consumers have to remove the bias themselves.  `ssccli` 0.4.4 prints the
+unit as `m/s`; it is rad/s.  `ssccli ... | tail` prints nothing if
+`timeout` kills it first (stdout is block-buffered); let `--timeout` end it.
+
 ## Known limitations
 
 * `hexagonrpcd` 0.4.0 cannot serve `sns_reg_version` / `temp.json` next to

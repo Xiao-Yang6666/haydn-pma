@@ -7,6 +7,59 @@ text in the frame is legible.
 This is the **raw RDI path only** (no ISP, no 3A).  The other three
 modules still need sensor drivers (see the bottom).
 
+## libcamera / Snapshot (2026-12-13)
+
+libcamera 0.8's **simple pipeline handler supports `qcom-camss` with the
+software ISP**, and ships `softisp/imx355.yaml`.  `cam -l` lists
+`Internal back camera`; `cam -c1 -C30 -F/tmp/cam-#.ppm` as the session
+user gives 3272x2464 RGB frames with working auto exposure and grey-world
+AWB (slight green cast, no CCM calibration).  PipeWire exposes it as
+`Built-in Back Camera`, which Snapshot uses.
+
+* **dma-buf:** the software ISP allocates its output from
+  `/dev/dma_heap/linux,cma`, `reserved`, `system` or `/dev/udmabuf`, in
+  that order.  The CMA heaps are root-only and only 32 MiB (one RGB frame
+  is ~31 MiB: as root `cam` fails with `dma-heap allocation failure`);
+  there is no system heap (`CONFIG_DMABUF_HEAPS_SYSTEM` unset).  The
+  session user falls through to `/dev/udmabuf`, which systemd's
+  `70-uaccess.rules` grants to the active seat user.  That works.
+* **Access is per seat session:** `/dev/media0` and `/dev/udmabuf` are
+  granted by `uaccess`.  If WirePlumber starts before anyone logs in on
+  the phone (e.g. an SSH login right after boot), libcamera logs
+  `Failed to open media device at /dev/media0: Permission denied` and the
+  camera stays missing until `systemctl --user restart wireplumber`.
+* **Raw CAMSS nodes hidden:** the 17 RDI `/dev/videoN` nodes showed up in
+  PipeWire as "Qualcomm Camera Subsystem" cameras.
+  `device-xiaomi-haydn` r2 installs
+  `wireplumber.conf.d/51-camss-hide-raw-nodes.conf`, which disables v4l2
+  devices whose `device.name` matches
+  `~v4l2_device[.]platform-.*[.]camss.*` (WirePlumber 0.5 evaluates
+  `monitor.v4l2.rules` before the `api.v4l2.cap.*` properties exist, so
+  matching on `api.v4l2.cap.driver` does nothing; `~` is a regex, not a
+  glob).  Verified: 17 devices disabled, only `imx355 [libcamera]` left.
+* **Landscape preview:** Snapshot (51) does no rotation handling of its
+  own (no rotation/orientation code in `snapshot` or `aperture`).  The
+  fixed sensor rotation is applied in the PipeWire/GStreamer path, but
+  nothing compensates when Phosh rotates the screen, so the portrait
+  preview is right and landscape is not.  Checked with `grim` in
+  landscape (`left-up`, output transform 90): the preview stays a
+  portrait-shaped rectangle and the scene is turned 90 deg (world-up
+  points to the left of the screen).  It is a single uncompensated 90 deg,
+  not the rotation applied twice, and `GDK_DISABLE=offload` gives the same
+  picture, so GTK's video offload is not involved.  Fixing it needs the
+  app to subtract the screen rotation (GTK does not expose the output
+  transform to apps); the device side is correct.  Workaround: lock the
+  rotation in Phosh while using the camera.
+* **Rotation = 270.**  A raw frame is upright with the phone in
+  landscape, USB-C on the right (device top pointing left).  libcamera's
+  `Rotation` is the counter-clockwise correction (its Android HAL uses
+  `orientation = 360 - Rotation`); in portrait the frame needs 90 deg
+  clockwise, i.e. Android 90 = libcamera 270.  The DTS had `rotation =
+  <90>`, which turns the preview upside down.  Fixed in the pmaports DTS
+  (kernel pkgrel 20) and, for the running phone, in
+  `images/pmos/vendor_boot-r20-camrot.img` (`scripts/wsl/vb-r20-camrot.sh`:
+  r19b DTB plus `rotation = 270`).  `orientation = <1>` (back) is correct.
+
 ## Hardware found on `haydnpro` (Mi 11i)
 
 | module | sensor | CCI | CSIPHY | MCLK / reset | rails |
@@ -75,7 +128,6 @@ resolution) and applies a gray-world white balance.  The Bayer phase is
 - **Main wide (S5KHM2 / 108 MP) has no mainline driver.**  Neither does
   the macro (S5K5E9YX04) or the front (S5K3T2).  The IMX355 ultra-wide is
   the only module with an existing mainline driver.
-- Image orientation/rotation and the mount matrix are not tuned.
 
 ## Useful registers/values
 
