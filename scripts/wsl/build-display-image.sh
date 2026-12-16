@@ -3,7 +3,7 @@
 #   KERNEL_TREE=... bash scripts/wsl/build-display-image.sh
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd)
-K=${KERNEL_TREE:-/home/arthur/code/linux-sm8250-7.2.0}
+K=${KERNEL_TREE:-/home/arthur/code/haydn/linux-sm8250-7.3.0}
 OUT=$R/build
 mkdir -p "$OUT"
 

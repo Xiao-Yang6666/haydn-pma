@@ -1,5 +1,5 @@
 #!/bin/bash
-cd ~/code/haydn-pmos/dump/firmware
+cd ~/code/haydn/haydn-pmos/dump/firmware
 mkdir -p /tmp/vf
 m=$(tar tzf vendor-etc.tar.gz 2>/dev/null | grep -E "wifi/WCNSS_qcom_cfg.ini$" | head -1)
 echo "member: $m"

@@ -3,7 +3,7 @@
 # as the stock cnss driver does on this WCN6851. Rollback: options ath11k cold_boot_cal=0
 set -eu
 R=/mnt/c/Users/Arthur/Documents/haydn-pma
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 N=0029-wifi-ath11k-run-cold-boot-calibration-on-WCN6855-hw2.0.patch
 bash $R/scripts/wsl/ksrc-prepare.sh >/dev/null
 cd /tmp/ksrc-regd
@@ -41,7 +41,7 @@ cd $P
 grep -q "$N" APKBUILD || sed -i "s|^\t0028-wifi-ath11k-do-not-clip-a-user-set-country-to-the-bo.patch$|&\n\t$N|" APKBUILD
 grep -n "0028\|0029" APKBUILD | head
 sed -i "s/^pkgrel=13$/pkgrel=14/" APKBUILD; grep ^pkgrel APKBUILD
-cd ~/code/pmaports && ~/code/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
-~/code/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r14.log 2>&1; echo "BUILD EXIT=$?"; tail -2 ~/build-r14.log
+cd ~/code/haydn/pmaports && ~/code/haydn/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
+~/code/haydn/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r14.log 2>&1; echo "BUILD EXIT=$?"; tail -2 ~/build-r14.log
 REL=14 bash $R/scripts/wsl/wifi-regd-bootimg.sh | tail -1
 REL=14 bash $R/scripts/wsl/wifi-regd-modules.sh | tail -1

@@ -1,0 +1,4 @@
+# When the USB-C firmware (pmic_glink/UCSI on the ADSP) reports a partner, at
+# boot or on replug, dwc3 does not notice the new link by itself: reset it
+# and rebind the gadget.
+ACTION=="add", SUBSYSTEM=="typec", KERNEL=="port*-partner", TAG+="systemd", ENV{SYSTEMD_WANTS}+="haydn-usb-reset.service"

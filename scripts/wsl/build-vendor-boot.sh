@@ -6,15 +6,15 @@
 # Inputs:
 #   dts/sm8350-xiaomi-haydn-full.dts
 #   initramfs/initramfs-pmos-haydn.zst
-#   images/vendor_boot/haydn-vendor_boot-v3-final.img   (header template only)
+#   images/pmos/vendor_boot-safe.img   (header template only)
 # Output:
 #   build/haydn-full.dtb
 #   build/haydn-vendor_boot-custom.img
 set -e
 
 R=$(cd "$(dirname "$0")/../.." && pwd)
-K=${KERNEL_TREE:-/home/arthur/code/linux-sm8250-7.2.0}
-BASE=${BASE_IMAGE:-$R/images/vendor_boot/haydn-vendor_boot-v3-final.img}
+K=${KERNEL_TREE:-/home/arthur/code/haydn/linux-sm8250-7.3.0}
+BASE=${BASE_IMAGE:-$R/images/pmos/vendor_boot-safe.img}
 RAMDISK=${RAMDISK:-$R/initramfs/initramfs-pmos-haydn.zst}
 DTS=${DTS:-$R/dts/sm8350-xiaomi-haydn-full.dts}
 OUT=$R/build

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Unpack the pmaports kernel source + patches 0001-0027 into /tmp/ksrc-regd
 set -eu
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 T=$(ls ~/.local/var/pmbootstrap/cache_distfiles/linux-postmarketos-qcom-sm8350-545d0bd*.tar.gz)
 S=/tmp/ksrc-regd; rm -rf $S; mkdir -p $S
 tar xzf "$T" -C $S --strip-components=1

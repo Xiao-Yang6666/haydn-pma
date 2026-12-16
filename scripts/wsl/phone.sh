@@ -11,5 +11,6 @@ case $1 in
   run) b=$(base64 -w0 "$2")
        setsid -w ssh "${O[@]}" user@172.16.42.1 "echo $b | base64 -d > /tmp/_ph.sh && echo "${PHONE_PASS:?set PHONE_PASS}" | sudo -S -p '' sh /tmp/_ph.sh" </dev/null ;;
   put) setsid -w scp -q "${O[@]}" "$2" "user@172.16.42.1:$3" </dev/null ;;
-  *) echo "usage: $0 run <script> | put <file> <dst>"; exit 2 ;;
+  get) setsid -w scp -q "${O[@]}" "user@172.16.42.1:$2" "$3" </dev/null ;;
+  *) echo "usage: $0 run <script> | put <file> <dst> | get <src> <file>"; exit 2 ;;
 esac

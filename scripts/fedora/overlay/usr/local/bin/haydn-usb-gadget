@@ -1,0 +1,69 @@
+#!/bin/sh
+# USB composite gadget (NCM network + ACM serial), same IDs as the haydn pmOS
+# image (1209:0001, see docs/FINDINGS.md) so Windows binds the UsbNcm and
+# serial drivers it already has for this device.
+# The phone is 172.16.42.1 on usb0 (NetworkManager "usb0" connection, shared
+# mode = DHCP for the host); a login getty runs on /dev/ttyGS0.
+#
+#   haydn-usb-gadget          create and bind the gadget (early boot)
+#   haydn-usb-gadget --reset  reset the USB controller, then rebind the gadget
+#                             (haydn-usb-reset.service, after boot and on replug)
+set -eu
+CFG=/sys/kernel/config
+mountpoint -q "$CFG" || mount -t configfs configfs "$CFG"
+G=$CFG/usb_gadget/g1
+
+wait_udc() {
+	n=0
+	while [ -z "$(ls /sys/class/udc 2>/dev/null)" ] && [ "$n" -lt 30 ]; do
+		sleep 1; n=$((n + 1))
+	done
+}
+
+if [ "${1:-}" = "--reset" ]; then
+	# After boot (and after a switch_root from the pmOS initramfs) the
+	# controller sits with the link suspended and never sees the PC again,
+	# even across a cable replug. Unbinding and binding its driver recovers it.
+	# 7.3.0 drives a600000.usb with "dwc3" (under the a6f8800.usb glue);
+	# linux-next flattened it into one device driven by "dwc3-qcom".
+	# Never run this early in boot: on linux-next that hung the phone.
+	[ -e "$G/UDC" ] || exit 0
+	u=$(ls /sys/class/udc 2>/dev/null | head -n1)
+	[ -n "$u" ] || exit 0
+	# Already talking to the PC: leave it alone.
+	[ -z "${HAYDN_FORCE_RESET:-}" ] && [ "$(cat "/sys/class/udc/$u/state")" = configured ] && exit 0
+	drv=$(readlink -f "/sys/class/udc/$u/device/driver")
+	echo "" > "$G/UDC" 2>/dev/null || true
+	# The pmOS initramfs gadget has no serial function: add it while the
+	# gadget is unbound anyway. Never let this stop the rebind below.
+	{ mkdir -p "$G/functions/acm.usb0" &&
+	  { [ -e "$G/configs/c.1/acm.usb0" ] ||
+	    ln -s "$G/functions/acm.usb0" "$G/configs/c.1/"; }; } 2>/dev/null || true
+	echo "$u" > "$drv/unbind"
+	sleep 1
+	echo "$u" > "$drv/bind"
+	wait_udc
+	ls /sys/class/udc | head -n1 > "$G/UDC"
+	exit 0
+fi
+
+# Gadget left by the pmOS initramfs (or a previous run): keep it.
+[ -e "$G/UDC" ] && [ -n "$(cat "$G/UDC")" ] && exit 0
+
+mkdir -p "$G"
+cd "$G"
+echo 0x1209 > idVendor
+echo 0x0001 > idProduct
+mkdir -p strings/0x409
+echo "Fedora" > strings/0x409/manufacturer
+echo "Xiaomi Mi 11i (haydn)" > strings/0x409/product
+serial=$(cat /sys/devices/soc0/serial_number 2>/dev/null || echo haydn)
+echo "$serial" > strings/0x409/serialnumber
+
+mkdir -p functions/ncm.usb0 functions/acm.usb0 configs/c.1/strings/0x409
+echo "NCM + ACM" > configs/c.1/strings/0x409/configuration
+[ -e configs/c.1/ncm.usb0 ] || ln -s functions/ncm.usb0 configs/c.1/
+[ -e configs/c.1/acm.usb0 ] || ln -s functions/acm.usb0 configs/c.1/
+
+wait_udc
+ls /sys/class/udc | head -n1 > UDC

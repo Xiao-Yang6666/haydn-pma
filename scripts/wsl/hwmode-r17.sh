@@ -2,7 +2,7 @@
 # r17: patch 0031 adds ath11k param hw_mode_single (SINGLE instead of DBS); drop VIRTUAL_CONSUMER.
 set -eu
 R=/mnt/c/Users/Arthur/Documents/haydn-pma
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 N=0031-wifi-ath11k-add-hw_mode_single-module-parameter.patch
 C=$P/config-postmarketos-qcom-sm8350.aarch64
 sed -i 's/^CONFIG_REGULATOR_VIRTUAL_CONSUMER=y$/# CONFIG_REGULATOR_VIRTUAL_CONSUMER is not set/' $C
@@ -55,7 +55,7 @@ cd $P
 grep -q "$N" APKBUILD || sed -i "s|^\t0030-wifi-ath11k-add-no_bfee-module-parameter.patch$|&\n\t$N|" APKBUILD
 grep -n "^\s00[23][0-9]" APKBUILD
 sed -i "s/^pkgrel=16$/pkgrel=17/" APKBUILD; grep ^pkgrel APKBUILD
-cd ~/code/pmaports && ~/code/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
-~/code/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r17.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r17.log
+cd ~/code/haydn/pmaports && ~/code/haydn/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
+~/code/haydn/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r17.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r17.log
 REL=17 bash $R/scripts/wsl/wifi-regd-bootimg.sh | tail -1
 REL=17 bash $R/scripts/wsl/wifi-regd-modules.sh | tail -1

@@ -2,7 +2,7 @@
 # Usage: kcfg-delta.sh SYMBOL... (enables each CONFIG_SYMBOL via olddefconfig
 # on a pristine patched tree and patches the pmaports config with the delta)
 set -eu
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 C=$P/config-postmarketos-qcom-sm8350.aarch64
 bash /mnt/c/Users/Arthur/Documents/haydn-pma/scripts/wsl/ksrc-prepare.sh
 cd /tmp/ksrc-regd

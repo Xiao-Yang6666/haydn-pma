@@ -1,0 +1,16 @@
+[Unit]
+Description=Qualcomm remotefs on file copies of the modem EFS, then start the modem
+# Copies live in /var/lib/rmtfs-copy (modem_fs1, modem_fs2, modem_fsg, modem_fsc,
+# taken from the modemst1/modemst2/fsg/fsc partitions). The real partitions are
+# never written; the packaged partition-backed rmtfs.service stays masked.
+Requires=dev-qcom_rmtfs_mem1.device
+After=dev-qcom_rmtfs_mem1.device
+ConditionPathExists=/var/lib/rmtfs-copy/modem_fs1
+
+[Service]
+ExecStart=/usr/sbin/rmtfs -r -o /var/lib/rmtfs-copy
+ExecStartPost=/usr/local/bin/modem-start.sh
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 cd $P
 python3 - <<'PY'
 import re
@@ -12,5 +12,5 @@ PY
 C=config-postmarketos-qcom-sm8350.aarch64
 sed -i 's/^CONFIG_REGULATOR_VIRTUAL_CONSUMER=y$/# CONFIG_REGULATOR_VIRTUAL_CONSUMER is not set/' $C
 grep -n "REGULATOR_VIRTUAL_CONSUMER" $C
-cd ~/code/pmaports && ~/code/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1 && echo checksum-ok
-git -C ~/code/pmaports diff --stat
+cd ~/code/haydn/pmaports && ~/code/haydn/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1 && echo checksum-ok
+git -C ~/code/haydn/pmaports diff --stat

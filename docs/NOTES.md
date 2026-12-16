@@ -299,7 +299,7 @@ enabled, neutral USB gadget IDs) boots cleanly:
 Device tree + panel driver bring-up succeeded. Verified on hardware with the
 webcam: the kernel log renders on the panel, upright, full width, sharp.
 
-Kernel side (tree `/home/arthur/code/linux-sm8250-7.2.0`):
+Kernel side (tree `/home/arthur/code/haydn/linux-sm8250-7.2.0`):
 * `drivers/gpu/drm/panel/panel-samsung-ea8079.c` (new): command-mode DSC panel,
   init sequence generated from the vendor DT, vddio/vdd/avdd bulk regulators,
   DCS backlight 0..2047, 120 Hz mode, `xiaomi,k11-38-08-0a` compatible.
@@ -359,7 +359,7 @@ log area ("## Index: 321 ... LOG TYPE: LAST KMSG").
   `echo c > /proc/sysrq-trigger`. No manual intervention.
 
 Restore stock boot_a (needs a shell or fastboot):
-`zstd -dc ~/code/haydn-pmos/dump/partitions/boot_a.img.zst` then write it back
+`zstd -dc ~/code/haydn/haydn-pmos/dump/partitions/boot_a.img.zst` then write it back
 (201326592 bytes) - or `fastboot flash boot_a` with the decompressed image.
 
 #### misc BCB does not work for fastboot
@@ -778,7 +778,7 @@ Pushed: branch `xiaomi-haydn-testing` = `54b45a51` (kernel `345b19c5`),
 ### Branches and images
 
 * pmaports: the cleaned-up branch is `xiaomi-haydn-cleanup-new` in
-  `/home/arthur/code/pmaports` (also the Mac's `xiaomi-haydn-testing`,
+  `/home/arthur/code/haydn/pmaports` (also the Mac's `xiaomi-haydn-testing`,
   `108870a3b`).  Nothing was pushed; `xiaomi-haydn-testing` in WSL and GitHub
   (`f6a8c19f0`) are untouched.  Scratch worktrees: `/tmp/pmaports-cleanup`
   (pmaports) and `/tmp/haydn-clean` (kernel, the 15 patches as commits).

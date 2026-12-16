@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 C=$P/config-postmarketos-qcom-sm8350.aarch64
 S=/tmp/ksrc-regd
 cd $S
@@ -17,4 +17,4 @@ cp .config.want .config
 echo "=== pmaports config changes:"
 diff "$C.orig" "$C" | grep -E '^[<>].*(EXPERT|CERTIFICATION|REGDB|ATH_REG|CELLULAR|RELAX)' ; rm -f "$C.orig"
 sed -i 's/^pkgrel=8$/pkgrel=9/' "$P/APKBUILD"; grep '^pkgrel' "$P/APKBUILD"
-cd ~/code/pmaports && git diff --stat
+cd ~/code/haydn/pmaports && git diff --stat

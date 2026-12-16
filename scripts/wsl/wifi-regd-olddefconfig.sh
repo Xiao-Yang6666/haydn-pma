@@ -2,10 +2,10 @@
 # Compute the config delta for EXPERT + CFG80211_CERTIFICATION_ONUS +
 # ATH_REG_DYNAMIC_USER_REG_HINTS on a pristine pmaports source tree.
 set -euo pipefail
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 C=$P/config-postmarketos-qcom-sm8350.aarch64
 T=$(ls ~/.local/var/pmbootstrap/cache_distfiles/linux-postmarketos-qcom-sm8350-545d0bd*.tar.gz 2>/dev/null | head -1 || true)
-[ -n "$T" ] || T=$HOME/code/linux-sm8250-7.3.0.tar.gz
+[ -n "$T" ] || { echo "no 545d0bd source tarball in the pmbootstrap distfiles cache; run pmbootstrap checksum/build first" >&2; exit 1; }
 echo "source: $T"
 S=/tmp/ksrc-regd; rm -rf $S; mkdir -p $S
 tar xzf "$T" -C $S --strip-components=1

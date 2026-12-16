@@ -1,7 +1,7 @@
 #!/bin/bash
 # Drop debug patches 0030-0032 and the pmr735a_l7 test hunk; pkgrel 19; build.
 set -eu
-P=~/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=~/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 cd $P
 for n in 0030 0031 0032; do
   f=$(ls $n-*.patch); sed -i "/^\t$f$/d" APKBUILD; rm -f "$f"; echo "dropped $f"
@@ -27,9 +27,9 @@ open(p,'w').write(s); print('l7 hunk reverted')
 PY
 sed -i 's/^pkgrel=.*/pkgrel=19/' APKBUILD
 grep -n "^pkgrel\|^\t00[23][0-9]" APKBUILD
-cd ~/code/pmaports && ~/code/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
+cd ~/code/haydn/pmaports && ~/code/haydn/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
 git diff --stat
-~/code/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r19.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r19.log
+~/code/haydn/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r19.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r19.log
 R=/mnt/c/Users/Arthur/Documents/haydn-pma
 REL=19 bash $R/scripts/wsl/wifi-regd-bootimg.sh | tail -1
 REL=19 bash $R/scripts/wsl/wifi-regd-modules.sh | tail -1

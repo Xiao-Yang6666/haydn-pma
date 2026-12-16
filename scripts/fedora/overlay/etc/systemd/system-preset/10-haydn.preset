@@ -1,0 +1,9 @@
+# First boot runs "systemctl preset-all", which disables any unit not listed
+# in a preset file. Keep the haydn units enabled.
+enable haydn-usb-gadget.service
+enable sshd.service
+enable tqftpserv.service
+enable rmtfs-efs-copy.service
+enable qbootctl-mark-successful.service
+enable wifi-regdom.service
+disable rmtfs.service

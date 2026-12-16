@@ -21,7 +21,7 @@ Proven on hardware, in this exact configuration:
   `images/vendor_boot/haydn-vendor_boot-display.img` (sha256 `e8edf3e8…`),
   `dtbo_a` empty.
 
-pmaports side (clone at `/home/arthur/code/pmaports`, pmbootstrap 3.12.1,
+pmaports side (clone at `/home/arthur/code/haydn/pmaports`, pmbootstrap 3.12.1,
 `device=xiaomi-haydn`, `ui=console`):
 
 * `device/testing/linux-postmarketos-qcom-sm8350/` exists but is **stale**:
@@ -38,15 +38,15 @@ pmaports side (clone at `/home/arthur/code/pmaports`, pmbootstrap 3.12.1,
 
 ## 1. Source of truth
 
-* Kernel source: `/home/arthur/code/linux-sm8250-7.2.0` (built in-tree, not
+* Kernel source: `/home/arthur/code/haydn/linux-sm8250-7.2.0` (built in-tree, not
   a git repo).
 * Kernel base: the exact tarball the APKBUILD already uses,
   `sm8250-7.2.0`, cached at
   `~/.local/var/pmbootstrap/cache_distfiles/linux-postmarketos-qcom-sm8350-sm8250-7.2.0.tar.gz`
   (sha512 verified against the APKBUILD).
 * Packages: canonical files live in
-  `/home/arthur/code/haydn-pmos/ports/{linux-postmarketos-qcom-sm8350,device-xiaomi-haydn}`
-  and are symlinked into `/home/arthur/code/pmaports/device/testing/` so
+  `/home/arthur/code/haydn/haydn-pmos/ports/{linux-postmarketos-qcom-sm8350,device-xiaomi-haydn}`
+  and are symlinked into `/home/arthur/code/haydn/pmaports/device/testing/` so
   pmbootstrap sees them. They must be materialised as real directories
   (and the symlinks removed) before sending a pmaports MR.
 * `haydn-pma` keeps the docs, dump, image builders and deploy tooling.
@@ -144,7 +144,7 @@ Options:
 Install flow (done offline on 2026-11-29):
 
 ```sh
-cd /home/arthur/code/pmbootstrap
+cd /home/arthur/code/haydn/pmbootstrap
 ./pmbootstrap.py config ui phosh
 ./pmbootstrap.py install --single-partition --password <dummy>
 # -> chroot_native/home/pmos/rootfs/xiaomi-haydn.img

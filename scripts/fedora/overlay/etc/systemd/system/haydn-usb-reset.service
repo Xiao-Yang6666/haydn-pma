@@ -1,0 +1,10 @@
+[Unit]
+Description=Reset the USB controller and rebind the gadget after a USB-C partner appears
+# Started by 61-haydn-usb-reset.rules (at boot and on replug). Wait for the end
+# of boot: resetting the controller early in boot hung linux-next.
+After=haydn-usb-gadget.service multi-user.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 3
+ExecStart=/usr/local/bin/haydn-usb-gadget --reset

@@ -2,7 +2,7 @@
 # r16: patch 0030 adds ath11k module param no_bfee (do not advertise/enable VHT/HE SU+MU beamformee).
 set -eu
 R=/mnt/c/Users/Arthur/Documents/haydn-pma
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 N=0030-wifi-ath11k-add-no_bfee-module-parameter.patch
 bash $R/scripts/wsl/ksrc-prepare.sh >/dev/null
 cd /tmp/ksrc-regd
@@ -56,7 +56,7 @@ cd $P
 grep -q "$N" APKBUILD || sed -i "s|^\t0029-wifi-ath11k-run-cold-boot-calibration-on-WCN6855-hw2.0.patch$|&\n\t$N|" APKBUILD
 grep -n "^\s00[23][0-9]" APKBUILD
 sed -i "s/^pkgrel=15$/pkgrel=16/" APKBUILD; grep ^pkgrel APKBUILD
-cd ~/code/pmaports && ~/code/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
-~/code/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r16.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r16.log
+cd ~/code/haydn/pmaports && ~/code/haydn/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
+~/code/haydn/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r16.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r16.log
 REL=16 bash $R/scripts/wsl/wifi-regd-bootimg.sh | tail -1
 REL=16 bash $R/scripts/wsl/wifi-regd-modules.sh | tail -1

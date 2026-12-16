@@ -1,0 +1,2 @@
+# hci0 comes up without an address; set one as soon as it appears.
+ACTION=="add", SUBSYSTEM=="bluetooth", KERNEL=="hci0", TAG+="systemd", ENV{SYSTEMD_WANTS}+="haydn-bt-addr.service"

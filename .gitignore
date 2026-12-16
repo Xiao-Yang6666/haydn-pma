@@ -19,6 +19,8 @@
 /pcb/
 /gh-mrdocs/
 /gh-repo.git/
+/stock/
+/archive/
 *.bundle
 *.img
 *.dtb

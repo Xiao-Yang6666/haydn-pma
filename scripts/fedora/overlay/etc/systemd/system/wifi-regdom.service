@@ -1,0 +1,13 @@
+[Unit]
+Description=Set Wi-Fi regulatory country (FR) before NetworkManager
+BindsTo=sys-subsystem-net-devices-wlp1s0.device
+After=sys-subsystem-net-devices-wlp1s0.device
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/iw reg set FR
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sys-subsystem-net-devices-wlp1s0.device

@@ -2,7 +2,7 @@
 # r18: patch 0032 adds ath11k param rx_ampdu_max (cap on RX BA window / A-MPDU subframes).
 set -eu
 R=/mnt/c/Users/Arthur/Documents/haydn-pma
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 N=0032-wifi-ath11k-add-rx_ampdu_max-module-parameter.patch
 bash $R/scripts/wsl/ksrc-prepare.sh >/dev/null
 cd /tmp/ksrc-regd
@@ -44,8 +44,8 @@ cd $P
 grep -q "$N" APKBUILD || sed -i "s|^\t0031-wifi-ath11k-add-hw_mode_single-module-parameter.patch$|&\n\t$N|" APKBUILD
 grep -n "^\s00[23][0-9]" APKBUILD
 sed -i "s/^pkgrel=17$/pkgrel=18/" APKBUILD; grep ^pkgrel APKBUILD
-cd ~/code/pmaports && ~/code/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
-~/code/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r18.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r18.log
+cd ~/code/haydn/pmaports && ~/code/haydn/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
+~/code/haydn/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r18.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r18.log
 REL=18 bash $R/scripts/wsl/wifi-regd-bootimg.sh | tail -1
 REL=18 bash $R/scripts/wsl/wifi-regd-modules.sh | tail -1
 python3 $R/scripts/wsl/vb-cmdline-add.py $R/images/pmos/vendor_boot-r12.img $R/images/pmos/vendor_boot-r18-ampdu8.img ath11k.rx_ampdu_max=8 | tail -1

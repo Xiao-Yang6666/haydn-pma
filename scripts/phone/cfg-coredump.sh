@@ -1,5 +1,5 @@
 #!/bin/sh
-C=/home/arthur/code/haydn-pmos/ports/linux-postmarketos-qcom-sm8350/config-postmarketos-qcom-sm8350.aarch64
+C=/home/arthur/code/haydn/haydn-pmos/ports/linux-postmarketos-qcom-sm8350/config-postmarketos-qcom-sm8350.aarch64
 echo '=== kernel config (coredump / debugfs)'
 grep -E 'ATH11K|DEVCOREDUMP|PSTORE' "$C"
 echo

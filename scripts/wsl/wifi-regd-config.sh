@@ -2,7 +2,7 @@
 # Enable ath11k user regulatory hints (iw reg set / cfg80211.ieee80211_regdom)
 # in the haydn kernel config and bump pkgrel.
 set -euo pipefail
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 C=$P/config-postmarketos-qcom-sm8350.aarch64
 grep -nE 'CONFIG_EXPERT|CONFIG_ATH|EXTRA_REGDB|CERTIFICATION' "$C" || true
 [ "${1:-}" = apply ] || exit 0

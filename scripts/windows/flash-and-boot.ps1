@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
 if (-not $VendorBoot) { $VendorBoot = Join-Path $root 'images\vendor_boot\haydn-vendor_boot-v3-final.img' }
 if (-not $Boot)       { $Boot       = Join-Path $root 'images\boot\haydn-boot-v3.img' }
-$fb = 'C:\Users\Arthur\tools\platform-tools\fastboot.exe'
+$fb = 'C:\Users\Arthur\Documents\haydn-pma\tools\platform-tools\fastboot.exe'
 
 Write-Host "== devices"
 & $fb devices -l

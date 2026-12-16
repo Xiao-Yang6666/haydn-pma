@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-P=~/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=~/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 F=$P/sm8350-xiaomi-haydn.dts
 python3 - "$F" <<'PY'
 import sys
@@ -33,4 +33,4 @@ s=s.replace(b, b+'''
 open(p,'w').write(s); print('patched')
 PY
 grep -n "QCOM_SCM_VMID\|#include" $F | head
-cd ~/code/pmaports && git diff --stat -- device/testing/linux-postmarketos-qcom-sm8350/sm8350-xiaomi-haydn.dts
+cd ~/code/haydn/pmaports && git diff --stat -- device/testing/linux-postmarketos-qcom-sm8350/sm8350-xiaomi-haydn.dts

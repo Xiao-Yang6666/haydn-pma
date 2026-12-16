@@ -1,0 +1,9 @@
+[Unit]
+Description=Give the Bluetooth controller a public address (none in the DT)
+# Started by 62-haydn-bt-addr.rules. bluetoothd picks the controller up as
+# soon as it is configured, so this can wait for the end of boot.
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/haydn-bt-addr

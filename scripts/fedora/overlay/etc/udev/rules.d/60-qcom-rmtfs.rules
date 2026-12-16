@@ -1,0 +1,2 @@
+# Let systemd see /dev/qcom_rmtfs_mem* so rmtfs-efs-copy.service can wait for it.
+SUBSYSTEM=="rmtfs", KERNEL=="qcom_rmtfs_mem*", TAG+="systemd"

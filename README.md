@@ -41,7 +41,14 @@ scripts/
   windows/    PowerShell helpers (USB, serial, flashing)
 mr/           initial merge-request patches and description
 RECOVERY.md   what to do if the phone hangs during bring-up
+STOCK.md      going back to Android (LineageOS 23.2) and where the backups are
 ```
+
+Local-only (git-ignored) folders: `images/` (known-good pmOS boot images,
+firmware, EFS backup), `stock/` (Android images, ROM, full partition dump),
+`archive/` (old debug captures). The WSL side lives in `~/code/haydn/`
+(`linux-sm8250-7.3.0`, `pmaports`, `pmbootstrap`, `haydn-pmos` = private
+device-dump repo).
 
 The device dump, vendor firmware, boot images, build outputs and personal
 test pictures are deliberately **not** part of this repository.

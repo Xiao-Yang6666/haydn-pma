@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-K=/home/arthur/code/linux-sm8250-7.2.0
+K=/home/arthur/code/haydn/linux-sm8250-7.3.0
 OUT=/mnt/c/Users/Arthur
 WORK=/home/arthur/dtb-build
 mkdir -p "$WORK"

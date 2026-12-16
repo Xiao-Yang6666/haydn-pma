@@ -1,0 +1,13 @@
+[Unit]
+Description=USB gadget: NCM network (172.16.42.1) + ACM serial console
+DefaultDependencies=no
+After=sys-kernel-config.mount systemd-modules-load.service
+Before=NetworkManager.service network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/haydn-usb-gadget
+
+[Install]
+WantedBy=sysinit.target

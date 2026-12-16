@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-D=/home/arthur/code/linux-sm8250-7.2.0/arch/arm64/boot/dts/qcom/sm8350-xiaomi-haydn-full.dts
+D=/home/arthur/code/haydn/linux-sm8250-7.3.0/arch/arm64/boot/dts/qcom/sm8350-xiaomi-haydn-full.dts
 sed -i 's/gpio-reserved-ranges = <0 204>;/gpio-reserved-ranges = <52 8>;/' "$D"
 
 python3 - "$D" <<'PYEOF'

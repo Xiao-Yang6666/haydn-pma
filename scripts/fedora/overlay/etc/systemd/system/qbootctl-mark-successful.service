@@ -1,0 +1,11 @@
+[Unit]
+Description=Mark the current A/B slot as successfully booted
+# Without this the bootloader counts down the slot's retries and eventually
+# switches to slot B (Android).
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/qbootctl -m
+
+[Install]
+WantedBy=multi-user.target

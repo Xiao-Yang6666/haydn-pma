@@ -1,0 +1,20 @@
+#!/bin/sh
+# The WCN6851 Bluetooth controller comes up "unconfigured": the DT has no
+# local-bd-address, so BlueZ ignores it until it gets a public address.
+# Give it a stable one derived from the SoC serial (locally administered,
+# unicast), so it is the same on every boot.
+set -u
+n=0
+while [ "$n" -lt 20 ]; do
+	# Configured controllers are listed by "btmgmt info": nothing to do.
+	btmgmt info 2>/dev/null | grep -q '^hci0' && exit 0
+	if btmgmt --index 0 config 2>/dev/null | grep -q 'missing options:.*public-address'; then
+		serial=$(cat /sys/devices/soc0/serial_number 2>/dev/null || cat /etc/machine-id)
+		h=$(printf 'haydn-bt-%s' "$serial" | sha256sum | cut -c1-10)
+		addr=$(printf '02%s' "$h" | sed 's/../&:/g; s/:$//' | tr a-f A-F)
+		exec btmgmt --index 0 public-addr "$addr"
+	fi
+	sleep 1; n=$((n + 1))
+done
+echo "no unconfigured hci0 found" >&2
+exit 1

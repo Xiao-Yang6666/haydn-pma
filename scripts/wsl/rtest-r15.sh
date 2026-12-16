@@ -3,13 +3,13 @@
 # consumers on pm8350_s11, pm8350_s12, pm8350c_s1. Probe changes nothing.
 set -eu
 R=/mnt/c/Users/Arthur/Documents/haydn-pma
-P=$HOME/code/pmaports/device/testing/linux-postmarketos-qcom-sm8350
+P=$HOME/code/haydn/pmaports/device/testing/linux-postmarketos-qcom-sm8350
 C=$P/config-postmarketos-qcom-sm8350.aarch64
 sed -i 's/^# CONFIG_REGULATOR_VIRTUAL_CONSUMER is not set$/CONFIG_REGULATOR_VIRTUAL_CONSUMER=y/' $C
 grep -n "REGULATOR_VIRTUAL_CONSUMER" $C
 cd $P; sed -i "s/^pkgrel=14$/pkgrel=15/" APKBUILD; grep ^pkgrel APKBUILD
-cd ~/code/pmaports && ~/code/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
-~/code/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r15.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r15.log
+cd ~/code/haydn/pmaports && ~/code/haydn/pmbootstrap/pmbootstrap.py -y checksum linux-postmarketos-qcom-sm8350 >/dev/null 2>&1
+~/code/haydn/pmbootstrap/pmbootstrap.py -y build --force linux-postmarketos-qcom-sm8350 > ~/build-r15.log 2>&1; echo "BUILD EXIT=$?"; tail -1 ~/build-r15.log
 REL=15 bash $R/scripts/wsl/wifi-regd-bootimg.sh | tail -1
 REL=15 bash $R/scripts/wsl/wifi-regd-modules.sh | tail -1
 zcat /tmp/regd-apk/boot/vmlinuz | strings | grep -c regulator-virtual-consumer
