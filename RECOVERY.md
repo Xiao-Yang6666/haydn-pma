@@ -1,65 +1,46 @@
-# Phone recovery (Xiaomi Mi 11i / haydn)
+# When the phone does not boot
 
-If the phone stops answering on USB (`172.16.42.1`) and Wi-Fi after a bad
-kernel/DTB, it is most likely hung during boot. The A/B bootloader does not
-roll back a hang, so it has to be forced into fastboot by hand.
+The bootloader does not fall back to the other slot after a hang, so a bad
+kernel or DTB has to be replaced by hand from fastboot. Fastboot itself is not
+touched by anything in this repository.
 
-## Force fastboot
+## Enter fastboot
 
 1. Unplug USB.
-2. Hold **Volume Down** and **Power** for ~10-15 s until the screen shows
-   `FASTBOOT` (or the bootloader menu). On this device, keep holding
-   Power+Vol Down through the "unlocked" warning.
-3. Plug USB back in.
+2. Hold **Volume Down + Power** for 10-15 s until the screen shows `FASTBOOT`.
+   Keep holding through the "unlocked" warning.
+3. Plug USB back in and check: `fastboot devices` prints a serial number.
 
-## Check it is visible
+`reboot bootloader` does not work from this kernel. The buttons are the only
+way in.
 
-From Windows:
-
-```powershell
-C:\Users\Arthur\Documents\haydn-pma\tools\platform-tools\fastboot.exe devices
-```
-
-It should print a serial number.
-
-## Flash the known-good boot images
-
-The images in `images/pmos/` were rebuilt from the last known-bootable tree
-(8 iommus, CSIPHY lane fix included):
+## Flash the last images that worked
 
 ```powershell
-$fb = 'C:\Users\Arthur\Documents\haydn-pma\tools\platform-tools\fastboot.exe'
-$img = 'C:\Users\Arthur\Documents\haydn-pma\images\pmos'
-& $fb flash boot_a        "$img\boot-new.img"
-& $fb flash vendor_boot_a "$img\vendor_boot-safe.img"
-& $fb reboot
+fastboot flash boot_a        boot.img
+fastboot flash vendor_boot_a vendor_boot.img
+fastboot reboot
 ```
 
-(Only `boot_a`/`vendor_boot_a`/`userdata` are ever written; never touch
-bootloader/firmware partitions.)
+Keep a copy of every pair that booted. Only write `boot_a`, `vendor_boot_a` and
+`userdata`: never `erase`, never `-w`, never a firmware partition.
 
-After it boots, the USB network comes back even if the kernel modules do not
-match (USB gadget and display are built-in).  Install the matching modules
-from the host with the usual `scripts/phone/install-730.sh` (it reads
-`/tmp/modules.tar.gz` on the phone), or just re-run the deploy pipeline.
+## Find out what happened
 
-## What hangs the phone
+- The USB network and ssh come up about 20-30 s after power-on, also when the
+  screen stays black.
+- The previous boot's log, if it got as far as systemd: `journalctl -b -1`.
+- Kernel panics are **not** saved anywhere yet. The bootloader passes `mtdoops`
+  options for the `oops` partition, but `block2mtd` and `mtdoops` are modules
+  that nothing loads.
+- ramoops does not work: the bootloader initialises the memory again at every
+  reset.
+- To boot with a different command line, build another `vendor_boot.img`:
+  `scripts/mkbootimg.py vendor_boot board.dtb out.img extra options`.
 
-- `iommus = <&apps_smmu 0x800 0x20>` on the CAMSS node made the phone hang on
-  the following boot. The CAMSS node must keep the SM8250-style eight SID
-  entries until the correct SM8350 SMMU mapping is known.
-- Streaming with the SM8350 CSIPHY sequence and `data-lanes = <0 1>` on the
-  CSIPHY endpoint makes the SoC hang during `VIDIOC_STREAMON`. The cause is
-  not yet known; `CONFIG_MTD_BLOCK2MTD` + `CONFIG_MTD_OOPS` (kernel r6+) will
-  log the next panic to the `oops` partition (`/dev/block/sda15`).
+## Known ways to hang this phone
 
-## Reading the oops log after the next crash
-
-After r6:
-
-```sh
-# on the phone
-cat /dev/mtd0 | strings | tail -100
-# or dump the partition and read it from the host
-dd if=/dev/block/sda15 of=/tmp/oops.bin
-```
+- Reading a TLMM pin in 52-59. Keep `gpio-reserved-ranges = <52 8>`.
+- Resetting the USB controller early in boot.
+- Raising the Wi-Fi supply voltages through `regulator-min-microvolt` at boot.
+- A camera `iommus` entry other than `<&apps_smmu 0x800 0x440>`.

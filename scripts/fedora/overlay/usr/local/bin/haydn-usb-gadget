@@ -1,7 +1,7 @@
 #!/bin/sh
-# USB composite gadget (NCM network + ACM serial), same IDs as the haydn pmOS
-# image (1209:0001, see docs/FINDINGS.md) so Windows binds the UsbNcm and
-# serial drivers it already has for this device.
+# USB composite gadget (NCM network + ACM serial). The neutral 1209:0001 IDs
+# make Windows bind its own UsbNcm and serial drivers. With Google's IDs it
+# binds the Android ADB driver to the whole device instead.
 # The phone is 172.16.42.1 on usb0 (NetworkManager "usb0" connection, shared
 # mode = DHCP for the host); a login getty runs on /dev/ttyGS0.
 #
@@ -21,12 +21,9 @@ wait_udc() {
 }
 
 if [ "${1:-}" = "--reset" ]; then
-	# After boot (and after a switch_root from the pmOS initramfs) the
-	# controller sits with the link suspended and never sees the PC again,
-	# even across a cable replug. Unbinding and binding its driver recovers it.
-	# 7.3.0 drives a600000.usb with "dwc3" (under the a6f8800.usb glue);
-	# linux-next flattened it into one device driven by "dwc3-qcom".
-	# Never run this early in boot: on linux-next that hung the phone.
+	# After boot the controller sits with the link suspended and never sees
+	# the PC again, even across a cable replug. Unbinding and binding its
+	# driver recovers it. Never run this early in boot: that hung the phone.
 	[ -e "$G/UDC" ] || exit 0
 	u=$(ls /sys/class/udc 2>/dev/null | head -n1)
 	[ -n "$u" ] || exit 0
@@ -34,11 +31,6 @@ if [ "${1:-}" = "--reset" ]; then
 	[ -z "${HAYDN_FORCE_RESET:-}" ] && [ "$(cat "/sys/class/udc/$u/state")" = configured ] && exit 0
 	drv=$(readlink -f "/sys/class/udc/$u/device/driver")
 	echo "" > "$G/UDC" 2>/dev/null || true
-	# The pmOS initramfs gadget has no serial function: add it while the
-	# gadget is unbound anyway. Never let this stop the rebind below.
-	{ mkdir -p "$G/functions/acm.usb0" &&
-	  { [ -e "$G/configs/c.1/acm.usb0" ] ||
-	    ln -s "$G/functions/acm.usb0" "$G/configs/c.1/"; }; } 2>/dev/null || true
 	echo "$u" > "$drv/unbind"
 	sleep 1
 	echo "$u" > "$drv/bind"
@@ -47,7 +39,7 @@ if [ "${1:-}" = "--reset" ]; then
 	exit 0
 fi
 
-# Gadget left by the pmOS initramfs (or a previous run): keep it.
+# Already bound: keep it.
 [ -e "$G/UDC" ] && [ -n "$(cat "$G/UDC")" ] && exit 0
 
 mkdir -p "$G"

@@ -1,0 +1,16 @@
+0001-focaltech-spi-touchscreen.patch
+0002-panel-samsung-ea8079.patch
+0003-pm8350b-haptics.patch
+0004-hci-qca-wait-for-pmu.patch
+0005-ath11k-user-country.patch
+0006-ath11k-wcn6851.patch
+0007-wcd938x-wait-for-tx-slave.patch
+0008-sm8250-cs35l41-amps.patch
+0009-battmgr-sm8350.patch
+0010-pm8008-optional-irq.patch
+0011-nxp-nci-cold-start.patch
+0012-cci-sm8350-binding.patch
+0013-camss-sm8350.patch
+0014-csi2-phy-sm8350.patch
+0015-sm8350-dtsi-camera.patch
+0016-haydn-dts.patch

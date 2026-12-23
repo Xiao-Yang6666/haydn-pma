@@ -1,4 +1,4 @@
 # Start the USB serial login when the gadget's ACM port appears, instead of
-# enabling serial-getty@ttyGS0 in getty.target: the pmOS initramfs gadget has
-# no ACM port until haydn-usb-reset adds it, and boot waited 45 s for it.
+# enabling serial-getty@ttyGS0 in getty.target: boot would
+# wait 45 s for the port whenever the gadget comes up late.
 ACTION=="add", SUBSYSTEM=="tty", KERNEL=="ttyGS0", TAG+="systemd", ENV{SYSTEMD_WANTS}+="serial-getty@ttyGS0.service"

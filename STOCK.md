@@ -9,7 +9,7 @@ Everything needed lives in `stock/` (git-ignored, local only):
 
 ```
 stock/
-  flash/        the four slot-A images pmOS replaced or touched, ready for fastboot
+  flash/        the four slot-A images to go back to Android, ready for fastboot
     boot_a.img          = Lineage boot patched by Magisk (what was installed)
     vendor_boot_a.img   = Lineage vendor_boot (also holds Lineage Recovery)
     dtbo_a.img          = Lineage dtbo
@@ -21,15 +21,17 @@ stock/
   partitions/   zstd dump of EVERY slot-A + shared partition (2026-11-15), SHA256SUMS
 ```
 
-The same dump is in the private repo `awoimbee/haydn-pmos`
-(`~/code/haydn/haydn-pmos/dump/partitions/` in WSL).
+There is a second copy on the phone, in `/home/arthur/haydn-stock` (readable by
+that user only). It is on `userdata`, so **flashing `userdata` or wiping data
+erases it**: it does not replace the copy on the PC. The partition dump is also
+in the private repo `awoimbee/haydn-pmos`.
 
 > **Never flash anything from `partitions/` except to repair it.** `modemst1`,
 > `modemst2`, `fsg` and `persist` hold this phone's IMEI and calibration. They
 > are irreplaceable, so the copies exist only for disaster recovery. Do not
 > share them.
 
-## What pmOS changed
+## What the port changed
 
 Only `boot_a`, `vendor_boot_a` and `userdata` were written (plus `dtbo_a`
 during early tests, restored since). `super` (the Lineage system) and the
@@ -40,8 +42,8 @@ firmware partitions were never touched.
 Enter fastboot (Power + Vol Down, see `RECOVERY.md`), then from PowerShell:
 
 ```powershell
-$fb = 'C:\Users\Arthur\Documents\haydn-pma\tools\platform-tools\fastboot.exe'
-$s  = 'C:\Users\Arthur\Documents\haydn-pma\stock'
+$fb = '.\tools\platform-tools\fastboot.exe'   # from the repository folder
+$s  = '.\stock'
 & $fb devices
 & $fb --set-active=a
 & $fb flash boot_a        "$s\flash\boot_a.img"
@@ -50,12 +52,12 @@ $s  = 'C:\Users\Arthur\Documents\haydn-pma\stock'
 & $fb flash vbmeta_a      "$s\flash\vbmeta_a.img"
 ```
 
-`userdata` currently holds the pmOS rootfs, so Android cannot use it as-is. Pick one:
+`userdata` currently holds Fedora, so Android cannot use it as-is. Pick one:
 
 **A. Quick (keeps the installed Lineage system):** wipe data and boot.
 
 ```powershell
-& $fb -w          # formats userdata + metadata: destroys the pmOS install
+& $fb -w          # formats userdata + metadata: destroys the Fedora install
 & $fb reboot
 ```
 
@@ -65,7 +67,7 @@ $s  = 'C:\Users\Arthur\Documents\haydn-pma\stock'
 ```powershell
 & $fb reboot recovery
 # On the phone: Factory reset > Format data, then Apply update > Apply from ADB
-$adb = 'C:\Users\Arthur\Documents\haydn-pma\tools\platform-tools\adb.exe'
+$adb = '.\tools\platform-tools\adb.exe'
 & $adb sideload "$s\lineage\lineage-23.2-20261020-nightly-haydn-signed.zip"
 ```
 
@@ -73,5 +75,5 @@ After a sideload, Lineage boots unrooted. To root it again, patch
 `stock/lineage/boot.img` in the Magisk app, or flash `stock/flash/boot_a.img`
 (already patched, Magisk 30.7) to `boot_a`.
 
-Not yet tested end-to-end after the pmOS work: check `fastboot devices` and
+Not yet tested end-to-end since the port: check `fastboot devices` and
 the hashes in `flash/SHA256SUMS` before flashing.

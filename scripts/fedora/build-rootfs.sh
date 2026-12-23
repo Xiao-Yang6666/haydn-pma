@@ -3,33 +3,54 @@
 #
 # Takes the official Fedora-KDE-Mobile-Disk aarch64 image, copies its btrfs
 # root (root/var/home subvolumes) onto an ext4 filesystem (the haydn kernel
-# boots it directly, no initramfs), and adds:
-#   - the haydn 7.3.0 kernel modules (images/pmos/modules-r19.tar.gz)
-#   - haydn firmware (firmware/, a660 zap, cs35l41, EFS copies for rmtfs)
-#   - rmtfs, tqftpserv, qrtr, iw, qbootctl from Fedora 44 (aarch64)
-#   - USB gadget networking + ssh (key ~/.ssh/haydn_phone.pub), UCM, Wi-Fi tweaks
+# mounts it directly, no initramfs), and adds:
+#   - the kernel modules           build/out/       (kernel/build.sh)
+#   - the phone's firmware         build/firmware/  (scripts/firmware/extract.sh)
+#   - copies of the modem EFS      images/efs-backup/ (see docs/FEDORA.md)
+#   - rmtfs, tqftpserv, qrtr, iw and qbootctl from Fedora
+#   - scripts/fedora/overlay/: USB networking, ssh, audio config, Wi-Fi tweaks
 #
-# Output: ~/code/haydn/fedora/out/fedora-haydn.img (raw ext4, label fedora_root)
-#         ~/code/haydn/fedora/out/fedora-haydn.simg (Android sparse, for fastboot)
+# Output:
+#   $WORK/fedora-haydn.img      raw ext4, label fedora_root
+#   build/out/fedora-haydn.simg  Android sparse image, for fastboot
 #
-# Usage (WSL): bash scripts/fedora/build-rootfs.sh
+# Needs sudo, podman, btrfs, e2fsprogs and img2simg.
+# Usage (Linux or WSL): scripts/fedora/build-rootfs.sh
+#   PUBKEY  ssh public key for root (default ~/.ssh/haydn_phone.pub)
+#   WORK    downloads and scratch space (default ~/haydn/fedora)
+#   EFS     directory with modem_fs1, modem_fs2, modem_fsg, modem_fsc
 set -euo pipefail
 
-R=/mnt/c/Users/Arthur/Documents/haydn-pma
-W=$HOME/code/haydn/fedora
-PMA=$HOME/code/haydn/pmaports/device/testing
-RAW=$W/fedora.raw
-OUT=$W/out
-IMG=$OUT/fedora-haydn.img
+R=$(cd "$(dirname "$0")/../.." && pwd)
+K=${KERNEL_OUT:-$R/build/out}
+FIRMWARE=${FIRMWARE:-$R/build/firmware}
+EFS=${EFS:-$R/images/efs-backup}
+W=${WORK:-$HOME/haydn/fedora}
+OUT=${OUT:-$R/build/out}
+PUBKEY=${PUBKEY:-$HOME/.ssh/haydn_phone.pub}
+SIZE=${SIZE:-10G}
+IMG=$W/fedora-haydn.img
 SRC=/mnt/fedsrc
 DST=/mnt/fedroot
-SIZE=${SIZE:-10G}
-KREL=7.3.0
-MODULES=${MODULES:-$R/images/pmos/modules-r19.tar.gz}
-PUBKEY=${PUBKEY:-/mnt/c/Users/Arthur/.ssh/haydn_phone.pub}
 
-mkdir -p "$OUT"
-[ -f "$RAW" ] || xz -dkT0 -c "$W"/dl/Fedora-KDE-Mobile-Disk-44-*.aarch64.raw.xz > "$RAW"
+FEDORA=Fedora-KDE-Mobile-Disk-44-1.7.aarch64.raw.xz
+FEDORA_SHA=e09f24daa40d2e0e1331dddd28e6af4e97784fea87005fb74759523dce6a475a
+FEDORA_URL=https://download.fedoraproject.org/pub/fedora/linux/releases/44/Spins/aarch64/images
+RAW=$W/fedora.raw
+
+for f in "$K/modules.tar.gz" "$K/kernel-release" "$FIRMWARE/usr/lib/firmware" \
+	"$EFS"/modem_fs{1,2,g,c} "$PUBKEY"; do
+	[ -e "$f" ] || { echo "missing $f" >&2; exit 1; }
+done
+KREL=$(cat "$K/kernel-release")
+
+mkdir -p "$OUT" "$W/dl"
+if [ ! -f "$RAW" ]; then
+	[ -f "$W/dl/$FEDORA" ] || curl -fL -o "$W/dl/$FEDORA" "$FEDORA_URL/$FEDORA"
+	echo "$FEDORA_SHA  $W/dl/$FEDORA" | sha256sum -c
+	xz -dkT0 -c "$W/dl/$FEDORA" > "$RAW.part"
+	mv "$RAW.part" "$RAW"
+fi
 
 cleanup() {
 	sudo umount "$DST" 2>/dev/null || true
@@ -68,69 +89,50 @@ EOF
 sudo sed -i 's/^SELINUX=.*/SELINUX=disabled/' "$DST"/etc/selinux/config
 sudo rm -f "$DST"/.autorelabel
 grep -q '^excludepkgs=' "$DST"/etc/dnf/dnf.conf ||
-	printf '%s\n' '# haydn: the kernel is the mainline 7.3.0 build flashed to boot_a/vendor_boot_a' \
+	printf '%s\n' '# haydn: the kernel is the linux-next build flashed to boot_a/vendor_boot_a' \
 		'excludepkgs=kernel kernel-core kernel-modules* kernel-uki* grub2* shim*' |
 	sudo tee -a "$DST"/etc/dnf/dnf.conf >/dev/null
 echo haydn | sudo tee "$DST"/etc/hostname >/dev/null
 
 echo "== kernel modules $KREL"
-sudo tar xzf "$MODULES" -C "$DST" --no-same-owner
+sudo tar xzf "$K/modules.tar.gz" -C "$DST" --no-same-owner
 sudo depmod -b "$DST" "$KREL"
 
 echo "== firmware"
-FW=$DST/usr/lib/firmware
-sudo cp -r "$R"/firmware/ath11k "$R"/firmware/qca "$R"/firmware/qcom "$FW"/
-sudo cp "$R"/images/pmos/a660/a660_zap.* "$FW"/qcom/sm8350/xiaomi/haydn/
-sudo tar xzf "$R"/images/pmos/cs35l41-firmware.tar.gz -C "$FW" --no-same-owner
-# Uncompressed haydn files win over Fedora's .xz ones; drop the shadowed ones.
-for f in $(cd "$R"/firmware && find ath11k qca qcom -type f); do sudo rm -f "$FW/$f.xz"; done
-# The 7.3.0 kernel loads the WCN6851 board file from hw2.0, but firmware/ holds
-# the wrong 8.8 MB bdwlan pack there. The working one (from bd_k11gl_2.elf) is
-# in hw2.1.
-sudo cp "$R"/firmware/ath11k/WCN6855/hw2.1/board-2.bin "$FW"/ath11k/WCN6855/hw2.0/board-2.bin
-# Sensor (SLPI) configuration for hexagonrpcd, kept for when it is packaged.
-sudo mkdir -p "$DST"/usr/share/qcom/sm8350/xiaomi/haydn
-sudo tar xzf "$R"/images/pmos/haydn-hexagonfs.tar.gz -C "$DST"/usr/share/qcom/sm8350/xiaomi/haydn --no-same-owner
-sudo chown -R root:root "$FW" "$DST"/usr/share/qcom
+# Fedora's own files are .xz. The kernel tries the uncompressed name first, so
+# the phone's files win, also after a linux-firmware update.
+sudo cp -r --no-preserve=mode,ownership "$FIRMWARE"/usr/. "$DST"/usr/
 
 echo "== rmtfs EFS copies (never the real partitions)"
 sudo install -d -m700 "$DST"/var/lib/rmtfs-copy
-sudo install -m600 "$R"/images/efs-backup/modem_fs* "$DST"/var/lib/rmtfs-copy/
+sudo install -m600 "$EFS"/modem_fs{1,2,g,c} "$DST"/var/lib/rmtfs-copy/
 
 echo "== Fedora packages (aarch64, no scriptlets)"
+# Only what the first boot needs. Bigger packages drag in a partial KDE upgrade
+# here, with its scriptlets skipped: install those on the phone.
 sudo podman run --rm -v "$DST":/sysroot:z docker.io/library/fedora:44 \
 	dnf -y -q --forcearch=aarch64 --installroot=/sysroot --use-host-config \
 	--setopt=tsflags=noscripts --setopt=install_weak_deps=False \
 	install rmtfs tqftpserv qrtr iw qbootctl
 
 echo "== overlay"
-sudo cp -r "$R"/scripts/fedora/overlay/. "$DST"/
-sudo chmod 755 "$DST"/usr/local/bin/*
-sudo chmod 600 "$DST"/etc/NetworkManager/system-connections/usb0.nmconnection
-# Only touch the overlay's own files: /etc/systemd/system also holds Fedora
-# symlinks with absolute targets, which would resolve to *host* files here.
-OV=$(cd "$R"/scripts/fedora/overlay && find . -type f | sed 's#^\./##')
-for f in $OV; do
-	sudo chown -h root:root "$DST/$f"
+# Install file by file: only touch the overlay's own files, never the Fedora
+# symlinks next to them (their absolute targets would resolve on the *host*).
+OV=$R/scripts/fedora/overlay
+(cd "$OV" && find . -type f -printf '%P\n') | while IFS= read -r f; do
 	case $f in
-	usr/local/bin/*) sudo chmod 755 "$DST/$f" ;;
-	*.nmconnection) sudo chmod 600 "$DST/$f" ;;
-	*) sudo chmod 644 "$DST/$f" ;;   # files come from NTFS with +x
+	usr/local/bin/*) m=755 ;;
+	*.nmconnection) m=600 ;;
+	*) m=644 ;;
 	esac
+	sudo install -D -o root -g root -m "$m" "$OV/$f" "$DST/$f"
 done
-UNITS=$(cd "$R"/scripts/fedora/overlay && ls etc/systemd/system/*.service)
+UNITS=$(cd "$OV" && ls etc/systemd/system/*.service)
 for b in rmtfs qbootctl; do
 	p=$(cd "$DST" && ls usr/bin/$b usr/sbin/$b 2>/dev/null | head -1)
 	[ -n "$p" ] || { echo "missing $b binary" >&2; exit 1; }
 	for u in $UNITS; do sudo sed -i "s#/usr/s\?bin/$b #/$p #" "$DST/$u"; done
 done
-# UCM and WirePlumber rules from the pmaports packages.
-sudo install -Dm644 "$PMA"/alsa-ucm-conf-xiaomi-haydn/Xiaomi_Mi_11i.conf \
-	"$DST/usr/share/alsa/ucm2/conf.d/sm8250/Xiaomi Mi 11i.conf"
-sudo install -Dm644 "$PMA"/alsa-ucm-conf-xiaomi-haydn/HiFi.conf \
-	"$DST"/usr/share/alsa/ucm2/Xiaomi/Mi11i/HiFi.conf
-sudo install -Dm644 "$PMA"/device-xiaomi-haydn/51-camss-hide-raw-nodes.conf \
-	"$DST"/usr/share/wireplumber/wireplumber.conf.d/51-camss-hide-raw-nodes.conf
 
 echo "== ssh key for root (key only; sshd also listens on Wi-Fi)"
 sudo install -d -m700 "$DST"/root/.ssh
@@ -158,6 +160,7 @@ resize2fs -M "$IMG" >/dev/null
 blocks=$(dumpe2fs -h "$IMG" 2>/dev/null | awk -F: '/^Block count/{print $2+0}')
 truncate -s $((blocks * 4096)) "$IMG"
 img2simg "$IMG" "$OUT"/fedora-haydn.simg
-( cd "$OUT" && sha256sum fedora-haydn.img fedora-haydn.simg > SHA256SUMS )
-ls -lh "$OUT"
+
+( cd "$OUT" && sha256sum fedora-haydn.simg > SHA256SUMS.rootfs )
+ls -lh "$IMG" "$OUT"/fedora-haydn.simg
 echo "done"

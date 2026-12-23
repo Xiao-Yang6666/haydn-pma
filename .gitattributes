@@ -1,0 +1,4 @@
+# Used from WSL and Linux: never convert to CRLF on checkout.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.patch -text

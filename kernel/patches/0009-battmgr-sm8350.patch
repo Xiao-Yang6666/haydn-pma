@@ -1,0 +1,54 @@
+power: supply: qcom_battmgr: handle the SM8350 firmware
+
+Author: Arthur Woimbée <arthur.woimbee@gmail.com>
+
+The SM8350 battery manager firmware of the Xiaomi Mi 11i (haydn):
+
+ - answers the BATT_MODEL_NAME request with a plain intval (usually with
+   result -ENODATA) instead of the string structure,
+ - returns a structure larger than the intval for the BATT_TTF_AVG and
+   BATT_TTE_AVG requests, with the value at the start.
+
+Both were rejected as invalid payloads.  Accept them, and complete the
+request on every error path: returning early left the requester waiting
+for the full timeout.
+---
+diff --git a/drivers/power/supply/qcom_battmgr.c b/drivers/power/supply/qcom_battmgr.c
+index 9015e7359..e55f6484f 100644
+--- a/drivers/power/supply/qcom_battmgr.c
++++ b/drivers/power/supply/qcom_battmgr.c
+@@ -1533,6 +1533,16 @@ static void qcom_battmgr_sm8350_callback(struct qcom_battmgr *battmgr,
+ 			property = taoyao_to_canonical[property];
+ 
+ 		if (property == BATT_MODEL_NAME) {
++			/*
++			 * Some firmware answers the model name request with a
++			 * plain intval (usually result = -ENODATA) instead of
++			 * the string structure.
++			 */
++			if (payload_len == sizeof(resp->intval)) {
++				battmgr->error =
++					le32_to_cpu(resp->intval.result);
++				goto out_complete;
++			}
+ 			if (payload_len != sizeof(resp->strval)) {
+ 				dev_warn(battmgr->dev,
+ 					 "invalid payload length for BATT_MODEL_NAME request: %zd\n",
+@@ -1541,7 +1551,16 @@ static void qcom_battmgr_sm8350_callback(struct qcom_battmgr *battmgr,
+ 				goto out_complete;
+ 			}
+ 		} else {
+-			if (payload_len != sizeof(resp->intval)) {
++			/*
++			 * Some firmware returns a larger structure for the
++			 * TTF/TTE requests; the value is still at the start of
++			 * the intval.
++			 */
++			bool time_avg = property == BATT_TTF_AVG ||
++					property == BATT_TTE_AVG;
++
++			if (payload_len != sizeof(resp->intval) &&
++			    !(time_avg && payload_len > sizeof(resp->intval))) {
+ 				dev_warn(battmgr->dev,
+ 					 "invalid payload length for %#x request: %zd\n",
+ 					 property, payload_len);
