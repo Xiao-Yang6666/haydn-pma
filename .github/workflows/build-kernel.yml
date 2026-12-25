@@ -1,0 +1,86 @@
+name: Build haydn kernel (linux-next)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    env:
+      LLVM_VERSION: 23.1.8
+      KERNEL_TREE: ${{ runner.temp }}/linux-next-build
+      OUT: ${{ github.workspace }}/build/out
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
+            /usr/lib/jvm /opt/pipx 2>/dev/null || true
+          sudo docker image prune -af 2>/dev/null || true
+          df -h /
+
+      - name: Create swap (prevent OOM on 16GB runner)
+        run: |
+          sudo swapoff -a || true
+          sudo rm -f /swapfile
+          sudo fallocate -l 8G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=8192
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            build-essential bc bison flex libssl-dev libelf-dev libncurses-dev \
+            xz-utils zstd python3 git patch cpio lz4 curl wget unzip
+
+      - name: Install LLVM toolchain
+        run: |
+          # kernel/haydn.config was generated with clang 23.1.8 (linux-next 7.4-rc7).
+          # ubuntu-24.04 ships clang 18, which is too old for this tree.
+          mkdir -p "$RUNNER_TEMP/llvm"
+          cd "$RUNNER_TEMP/llvm"
+          curl -fSL -o llvm.tar.zst \
+            "https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/LLVM-${LLVM_VERSION}-Linux-X64.tar.zst"
+          tar --zstd -xf llvm.tar.zst
+          rm -f llvm.tar.zst
+          LLVM_DIR=$(ls -d "$RUNNER_TEMP"/llvm/LLVM-*-Linux-X64 | head -1)
+          echo "$LLVM_DIR/bin" >> "$GITHUB_PATH"
+          "$LLVM_DIR/bin/clang" --version | head -2
+          "$LLVM_DIR/bin/ld.lld" --version | head -1
+
+      - name: Build kernel
+        run: |
+          which clang; clang --version | head -1
+          echo "TAG=$(cat kernel/TAG)  nproc=$(nproc)"
+          start=$(date +%s)
+          bash kernel/build.sh
+          end=$(date +%s)
+          echo "build seconds: $((end - start))"
+          ls -lh "$OUT"
+          cat "$OUT/kernel-release"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: haydn-kernel-${{ github.run_number }}
+          path: |
+            build/out/boot.img
+            build/out/vendor_boot.img
+            build/out/modules.tar.gz
+            build/out/kernel-release
+            build/out/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
