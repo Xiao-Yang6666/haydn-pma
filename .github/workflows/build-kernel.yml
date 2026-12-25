@@ -52,7 +52,8 @@ jobs:
           cd "$RUNNER_TEMP/llvm"
           curl -fSL -o llvm.tar.zst \
             "https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/LLVM-${LLVM_VERSION}-Linux-X64.tar.zst"
-          tar --zstd -xf llvm.tar.zst
+          # The release tarball uses a 1 GiB zstd window; default 128 MiB limit fails.
+          zstd -d --long=30 --memory=2048MB -c llvm.tar.zst | tar -xf -
           rm -f llvm.tar.zst
           LLVM_DIR=$(ls -d "$RUNNER_TEMP"/llvm/LLVM-*-Linux-X64 | head -1)
           echo "$LLVM_DIR/bin" >> "$GITHUB_PATH"
