@@ -13,8 +13,6 @@ jobs:
 
     env:
       LLVM_VERSION: 23.1.8
-      KERNEL_TREE: ${{ runner.temp }}/linux-next-build
-      OUT: ${{ github.workspace }}/build/out
 
     steps:
       - name: Checkout repository
@@ -62,6 +60,9 @@ jobs:
           "$LLVM_DIR/bin/ld.lld" --version | head -1
 
       - name: Build kernel
+        env:
+          KERNEL_TREE: ${{ runner.temp }}/linux-next-build
+          OUT: ${{ github.workspace }}/build/out
         run: |
           which clang; clang --version | head -1
           echo "TAG=$(cat kernel/TAG)  nproc=$(nproc)"
